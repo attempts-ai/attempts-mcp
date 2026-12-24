@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.attempts-ai/attempts-mcp",
+  "title": "Attempts",
+  "description": "Validate fine-tuning datasets, estimate training tokens and chat with your Attempts model.",
+  "websiteUrl": "https://attempts.ai/docs/agents/",
+  "repository": {
+    "url": "https://github.com/attempts-ai/attempts-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "attempts-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ATTEMPTS_API_KEY",
+          "description": "Workspace API key from https://attempts.ai/console?view=keys. Needed only for chat_with_deployment.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

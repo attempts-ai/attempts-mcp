@@ -1,0 +1,4 @@
+{"document_id": "inv-1", "input": "Invoice INV-1, total 10.00 USD", "expected": "10.00"}
+{"document_id": "inv-2", "input": "Invoice INV-2, total 22.50 USD", "expected": "22.50"}
+{"document_id": "inv-3", "messages": [{"role": "user", "content": "Invoice INV-3, total 7.00 USD"}, {"role": "assistant", "content": "7.00"}]}
+{"document_id": "inv-4", "input": "Invoice INV-4, total 3.10 USD", "expected": "3.10"}

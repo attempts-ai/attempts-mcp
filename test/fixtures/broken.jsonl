@@ -1,0 +1,3 @@
+{"document_id": "a", "input": "x", "expected": ""}
+not json
+{"document_id": "b", "messages": [{"role": "user", "content": "hi"}]}
