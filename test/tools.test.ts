@@ -52,6 +52,26 @@ test('validate_dataset accepts a good file and reports rows, format and groups',
   assert.deepEqual((result.structuredContent as { accepted: boolean; rows: number; groups: number }), { ...(result.structuredContent as object), accepted: true, rows: 4, groups: 4 });
 });
 
+test('validate_dataset warns about rows that pass but would train the wrong thing', async () => {
+  const client = await connect();
+  const result = await client.callTool({ name: 'validate_dataset', arguments: { path: fixture('json-answers.jsonl') } });
+  const structured = result.structuredContent as { accepted: boolean; warnings: { code: string; rows: number; lines: number[] }[] };
+  assert.equal(structured.accepted, true);
+  assert.deepEqual(structured.warnings.map((w) => [w.code, w.rows, w.lines]), [['json_not_text', 3, [1, 3, 4]], ['tools_not_trained', 1, [5]]]);
+  assert.match(text(result), /Warning: 3 rows/);
+  assert.match(text(result), /line 1, 3, 4|lines 1, 3, 4/);
+  for (const word of BANNED) assert.doesNotMatch(text(result), word);
+});
+
+test('validate_dataset gives an empty warnings list for a clean file and for a file that does not pass', async () => {
+  const client = await connect();
+  for (const name of ['good.jsonl', 'broken.jsonl']) {
+    const result = await client.callTool({ name: 'validate_dataset', arguments: { path: fixture(name) } });
+    assert.deepEqual((result.structuredContent as { warnings: unknown[] }).warnings, []);
+    assert.doesNotMatch(text(result), /Warning/);
+  }
+});
+
 test('validate_dataset lists every problem with its row and a fix', async () => {
   const client = await connect();
   const result = await client.callTool({ name: 'validate_dataset', arguments: { path: fixture('broken.jsonl') } });

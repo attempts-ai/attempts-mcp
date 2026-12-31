@@ -1,10 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { checkPath } from 'jsonl-dataset-checker/node';
 import { problemLocation, resolveFields } from 'jsonl-dataset-checker';
 import { AttemptsClient, AttemptsError, DEPLOYMENT_ID, KEY_VARIABLE, LIMITS, ROLES } from './client.js';
 import { estimateFromCounts, estimateFromFile, LIMITS as ESTIMATE_LIMITS } from './estimate.js';
 import { CONSOLE_TASKS, consoleStepsText } from './console-steps.js';
+import { rowWarnings, warningText, type RowWarning } from './warnings.js';
 import { SERVER_NAME, SERVER_VERSION } from './version.js';
 
 export const INSTRUCTIONS = [
@@ -31,17 +33,20 @@ export function createServer(options: ServerOptions = {}): McpServer {
 
   server.registerTool('validate_dataset', {
     title: 'Validate a fine-tuning dataset',
-    description: 'Checks a local JSONL fine-tuning dataset against the rules Attempts applies on upload: UTF-8, up to 50 MB, a .jsonl name, each row either input and expected or a messages list ending with an assistant message, a group key on every row and at least 3 distinct groups. Lists every problem with its row, line and a fix. Runs on this machine; the file is not sent anywhere. The upload in the console remains the final check.',
+    description: 'Checks a local JSONL fine-tuning dataset against the rules Attempts applies on upload: UTF-8, up to 50 MB, a .jsonl name, each row either input and expected or a messages list ending with an assistant message, a group key on every row and at least 3 distinct groups. Lists every problem with its row, line and a fix. When the file passes, it also warns about rows that would train the wrong thing: JSON answers stored as bare objects instead of text, and tools lists that training does not use. Use it before estimate_training_tokens and before the upload. Runs on this machine; the file is not sent anywhere. The upload in the console remains the final check.',
     inputSchema: { path: z.string().min(1).describe('Path to the .jsonl file on this machine.'), ...fieldNames },
     outputSchema: {
       accepted: z.boolean(), rows: z.number(), format: z.string(), groups: z.number(), problem_count: z.number(), truncated: z.boolean(),
       problems: z.array(z.object({ row: z.number().nullable(), line: z.number().nullable(), message: z.string(), fix: z.string() })),
+      warnings: z.array(z.object({ code: z.string(), rows: z.number(), lines: z.array(z.number()), message: z.string(), fix: z.string() })).describe('Rows that pass but would train the wrong thing. Empty when the file does not pass.'),
     },
     annotations: { title: 'Validate a fine-tuning dataset', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async (args) => {
     let result;
+    let warnings: RowWarning[] = [];
     try {
       result = await checkPath(args.path, fields(args));
+      if (result.accepted) warnings = rowWarnings(await readFile(args.path, 'utf8'), fields(args));
     } catch {
       return failure('The file could not be read. Check that the path exists and is a regular file.');
     }
@@ -49,10 +54,11 @@ export function createServer(options: ServerOptions = {}): McpServer {
       result.accepted ? `The dataset passes: ${count(result.rows)} rows, format ${result.format}, ${count(result.groups)} groups.` : `The dataset does not pass: ${count(result.problemCount)} problem${result.problemCount === 1 ? '' : 's'} in ${count(result.rows)} rows.`,
       ...result.problems.map((p) => `- ${problemLocation(p)}: ${p.message}. Fix: ${p.fix}`),
       ...(result.truncated ? [`(first ${result.problems.length} of ${count(result.problemCount)} problems shown)`] : []),
+      ...warnings.map(warningText),
     ];
     return {
       content: [{ type: 'text', text: lines.join('\n') }],
-      structuredContent: { accepted: result.accepted, rows: result.rows, format: result.format, groups: result.groups, problem_count: result.problemCount, truncated: result.truncated, problems: result.problems },
+      structuredContent: { accepted: result.accepted, rows: result.rows, format: result.format, groups: result.groups, problem_count: result.problemCount, truncated: result.truncated, problems: result.problems, warnings },
     };
   });
 

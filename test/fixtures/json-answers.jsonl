@@ -1,0 +1,5 @@
+{"document_id": "a", "input": "Invoice 1, total 10 USD", "expected": {"total": 10, "po": null}}
+
+{"document_id": "b", "input": {"text": "Invoice 2"}, "expected": "{\"total\": 20}"}
+{"document_id": "c", "input": "Invoice 3", "expected": ["a", "b"]}
+{"document_id": "d", "messages": [{"role": "user", "content": "Weather?"}, {"role": "assistant", "content": "Sunny"}], "tools": [{"type": "function"}]}

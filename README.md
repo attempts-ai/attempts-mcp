@@ -8,12 +8,25 @@ With this server, an AI coding agent (Claude Code, Cursor, Claude Desktop or any
 
 | Tool | What it does | Network |
 | --- | --- | --- |
-| `validate_dataset` | Checks a local `.jsonl` file against the rules Attempts applies on upload (UTF-8, up to 50 MB, `input`/`expected` or `messages` rows, a group key on every row, at least 3 groups) and lists every problem with its row, line and a fix. Field names can be changed. | None: the file stays on your machine |
+| `validate_dataset` | Checks a local `.jsonl` file against the rules Attempts applies on upload (UTF-8, up to 50 MB, `input`/`expected` or `messages` rows, a group key on every row, at least 3 groups) and lists every problem with its row, line and a fix. Also [warns](#warnings-rows-that-pass-but-train-the-wrong-thing) about rows that pass but would train the wrong thing. Field names can be changed. | None: the file stays on your machine |
 | `estimate_training_tokens` | Training examples × tokens per example × epochs, from a local file or from counts, plus a link to the [cost estimator](https://attempts.ai/tools/fine-tuning-cost-estimator/) with the numbers filled in. States no price. | None |
 | `get_console_steps` | The exact steps a person takes in the console to set up billing, upload a dataset, start a training run, follow it, deploy, stop a deployment and manage API keys, with the page and docs link for each. | None |
 | `chat_with_deployment` | Sends chat messages to a model you have deployed and returns its answer. | `https://attempts.ai`, with your workspace API key |
 
 The dataset checks come from the open-source [jsonl-dataset-checker](https://github.com/attempts-ai/jsonl-dataset-checker), the same rules as the [online validator](https://attempts.ai/tools/jsonl-dataset-checker/).
+
+### Warnings: rows that pass but train the wrong thing
+
+A file can meet every upload rule and still teach the model something you did not intend. When a file passes, `validate_dataset` looks for two such cases:
+
+- **JSON answers stored as bare objects.** `"expected": {"total": 310.5, "po_number": null}` is accepted, but training turns it into the text `{'total': 310.5, 'po_number': None}`. That is not valid JSON, and the model learns to copy it. Store the answer as text instead: `"expected": "{\"total\": 310.5, \"po_number\": null}"`.
+- **A `tools` list on chat rows.** It is checked but not used in Self-Service training, where the model sees only the messages.
+
+```text
+The dataset passes: 4 rows, format mixed, 4 groups.
+Warning: 3 rows (lines 1, 3, 4): 'input' or 'expected' holds a bare JSON object or list. The upload accepts it, but training turns it into text with single quotes, True and None, which is not valid JSON, and the model learns to copy it. Fix: Store the JSON as text: json.dumps(value, ensure_ascii=False) in Python, JSON.stringify(value) in JavaScript.
+Warning: 1 row (line 5): 'tools' is checked but not used in Self-Service training: the model sees only the messages. Fix: Do not expect the model to learn these tool definitions. For training a model to call tools, see https://attempts.ai/experts/.
+```
 
 ### What the server cannot do yet
 
@@ -76,6 +89,7 @@ Restart Claude Desktop after saving.
 ## Example prompts
 
 - "Validate `data/train.jsonl` for fine-tuning on Attempts and fix the rows that fail."
+- "Check `data/train.jsonl` for JSON answers that would train as invalid JSON, and convert them to text."
 - "How many training tokens is `data/train.jsonl` at 3 epochs?"
 - "What do I do in the Attempts console to train on this file?"
 - "Send these 20 test invoices to my deployment `dep-…` and compare the answers with the expected totals."
