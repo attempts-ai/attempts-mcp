@@ -147,3 +147,15 @@ test('get_console_steps gives the console page and the person steps for training
   assert.match(text(result), /person/i);
   assert.match(text(result), /not the charge/);
 });
+
+test('get_console_steps says what stops a deployment and that automatic top-up does not keep one running', async () => {
+  const client = await connect();
+  const steps = async (task: string) => text(await client.callTool({ name: 'get_console_steps', arguments: { task } }));
+  const [setup, deploy, stop, train] = await Promise.all(['setup', 'deploy', 'stop', 'train'].map(steps));
+  assert.match(setup!, /automatic top-up/i);
+  for (const page of [setup!, deploy!]) assert.match(page, /running deployment does not set off automatic top-up/i);
+  assert.match(deploy!, /stops by itself when available credits or the monthly spend limit cannot cover the next hour/i);
+  assert.match(deploy!, /enough credits for the hours/i);
+  assert.match(stop!, /stopped by itself/i);
+  assert.match(train!, /estimate plus 25%/i);
+});

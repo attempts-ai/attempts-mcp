@@ -1,6 +1,6 @@
 {
   "name": "attempts-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server for Attempts (attempts.ai): validate fine-tuning datasets, estimate training tokens and call your deployed fine-tuned model from Claude Code, Cursor or Claude Desktop.",
   "mcpName": "io.github.attempts-ai/attempts-mcp",
   "keywords": [

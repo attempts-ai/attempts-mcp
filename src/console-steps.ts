@@ -1,5 +1,6 @@
 // What a signed-in person does in the Attempts console for the steps a workspace API key cannot do today.
 // Every line repeats https://attempts.ai/docs/agents/ and the docs pages it links; change them together.
+// What stops a deployment, and what automatic top-up does not cover, comes from https://attempts.ai/docs/billing/.
 const CONSOLE = 'https://attempts.ai/console';
 
 export const CONSOLE_TASKS = ['setup', 'upload', 'train', 'status', 'deploy', 'stop', 'keys', 'all'] as const;
@@ -15,6 +16,7 @@ export const CONSOLE_STEPS: Record<Exclude<ConsoleTask, 'all'>, Steps> = {
     steps: [
       'Sign up, confirm the email address with the 6-digit code, and log in.',
       'Training needs a saved card and credits: add both under Billing. A deployment needs credits only.',
+      'Optionally turn on automatic top-up under Billing. A running deployment does not set off automatic top-up, because it is charged only after it stops.',
       'Optionally set a monthly spend limit and spend alerts under Billing. The limit is a safeguard rather than a guaranteed cap.',
     ],
   },
@@ -37,6 +39,7 @@ export const CONSOLE_STEPS: Record<Exclude<ConsoleTask, 'all'>, Steps> = {
       'Open Training and choose New training run.',
       'Choose the base model, the dataset, a job name and epochs (a whole number from 1 to 20; more epochs cost proportionally more).',
       'Read the live cost estimate in the sidebar. It is a planning figure, not the charge.',
+      'Available credits must cover the estimate plus 25%. That amount is held at the start, and what is not charged is released after the run.',
       'Choosing the start button is the person\'s approval of that run. Once started, a run trains to the end; the charge is taken after the run ends and its usage is checked.',
     ],
   },
@@ -57,6 +60,7 @@ export const CONSOLE_STEPS: Record<Exclude<ConsoleTask, 'all'>, Steps> = {
       'On a run that shows Trained, choose Deploy.',
       'Read the hardware, the rate per hour and the amount held at start, tick the consent box and confirm. A deployment needs available credits covering the hold, not a card.',
       'A new deployment takes about 25 minutes to be ready. It does not pause when idle and is charged for every hour it runs until it is stopped.',
+      'It also stops by itself when available credits or the monthly spend limit cannot cover the next hour. A running deployment does not set off automatic top-up, so have enough credits for the hours it needs before deploying, and add more under Billing before they run out.',
       'The deployment id (dep-...) and endpoint are on the Deployments page. Give the id to the agent for chat_with_deployment.',
     ],
   },
@@ -66,6 +70,7 @@ export const CONSOLE_STEPS: Record<Exclude<ConsoleTask, 'all'>, Steps> = {
     docs: 'https://attempts.ai/docs/serving/',
     steps: [
       'Open Deployments and choose Stop on the deployment. Billing for it ends when it stops.',
+      'If it stopped by itself, check the available credits and the monthly spend limit under Billing.',
     ],
   },
   keys: {

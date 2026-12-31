@@ -97,7 +97,7 @@ Restart Claude Desktop after saving.
 ## Costs and safety
 
 - `validate_dataset`, `estimate_training_tokens` and `get_console_steps` run locally and cost nothing.
-- A deployment is charged for every hour it runs, from your prepaid credits, until you stop it in the console, whether or not it is called. Stop it when the work is done.
+- A deployment is charged for every hour it runs, from your prepaid credits, until you stop it in the console, whether or not it is called. It also stops by itself when your credits or your monthly spend limit cannot cover the next hour. Automatic top-up does not add credits for a running deployment, so buy enough for the hours you need first. Stop it when the work is done.
 - Training rates are per model and live at [attempts.ai/models](https://attempts.ai/models/). The console shows the estimate before a run starts; it is a planning figure, not the charge.
 - The server reads the key from `ATTEMPTS_API_KEY` and never prints it.
 
